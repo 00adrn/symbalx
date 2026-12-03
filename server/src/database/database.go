@@ -33,12 +33,12 @@ func InitializeDatabase() (*pgxpool.Pool, error) {
 		return nil, err
 	}
 
-	pool, err := pgxpool.New(context.Background(), connectionString)
+	databasePool, err = pgxpool.New(context.Background(), connectionString)
 	if err != nil {
 		return nil, err
 	}
 
-	return pool, nil
+	return databasePool, nil
 }
 
 

@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"strings"
 	"time"
-	"slices"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5"
@@ -77,7 +76,7 @@ type SpotifyTrackHistory struct {
 
 type trackCountById struct {
 	Uri   string `json:"uri"`
-	Count int    `json:"count"`
+	Count uint64  `json:"count"`
 }
 
 func prepareResponse(w http.ResponseWriter, statusCode int) {
@@ -324,7 +323,7 @@ func GetRecentTracks(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := databasePool.Query(
 		context.Background(),
-		"SELECT track_id FROM spotify_track_history WHERE user_id = $1 ORDER BY date_listened DESC LIMIT 6",
+		"SELECT track_uri FROM spotify_plays WHERE user_id = $1 ORDER BY played_at DESC LIMIT 6",
 		userId)
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -333,7 +332,7 @@ func GetRecentTracks(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	var tracks []spotifyTrackUri
+	tracks := make([]spotifyTrackUri, 0, 6)
 	var currentTrack string
 
 	_, err = pgx.ForEachRow(rows, []any{&currentTrack}, func() error {
@@ -370,43 +369,36 @@ func GetTopTracks(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := databasePool.Query(
 		context.Background(),
-		"SELECT track_id FROM spotify_track_history WHERE user_id = $1",
+		`SELECT track_uri, COUNT(*) AS play_count
+		 FROM spotify_plays
+		 WHERE user_id = $1
+		 GROUP BY track_uri
+		 ORDER BY play_count DESC, track_uri
+		 LIMIT 5`,
 		userId,
 	)
-	if err != nil { 
+	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		log.Println("Error fetching recent tracks:", err)
+		log.Println("Error fetching top tracks:", err)
 		return
 	}
 	defer rows.Close()
 
-	indexMap := make(map[string]int)
-	var tracks []trackCountById
-
-	var currentTrack string
-	_, err = pgx.ForEachRow(rows, []any{&currentTrack}, func () error {
-
-		if _, ok := indexMap[currentTrack]; ok {
-			tracks[indexMap[currentTrack]].Count++
-		} else {
-			tracks = append(tracks, trackCountById{ Uri: currentTrack, Count: 1})
-			indexMap[currentTrack] = len(tracks) - 1
-		}
-
+	tracks := make([]trackCountById, 0, 5)
+	var trackURI string
+	var playCount uint64
+	_, err = pgx.ForEachRow(rows, []any{&trackURI, &playCount}, func() error {
+		tracks = append(tracks, trackCountById{Uri: trackURI, Count: playCount})
 		return nil
 	})
-
-	slices.SortFunc(tracks, func(a trackCountById, b trackCountById) int {
-		return b.Count - a.Count
-	})
-
-	top := tracks
-	if len(top) > 5 {
-		top = top[:5]
+	if err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		log.Println("Error reading top tracks:", err)
+		return
 	}
 
 	prepareResponse(w, http.StatusOK)
-	err = json.NewEncoder(w).Encode(map[string][]trackCountById{"tracks": top})
+	err = json.NewEncoder(w).Encode(map[string][]trackCountById{"tracks": tracks})
 	if err != nil {
 		log.Println("Error encoding response:", err)
 	}
