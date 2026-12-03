@@ -1,11 +1,12 @@
 <script lang="ts">
     import type { PageProps } from './$types';
-    import { getUserContext } from '$lib/context';
+    import { spotifyUserItem } from '$lib/types';
     import SpotifyDataCard from '$lib/components/profileInfo/SpotifyDataCard.svelte';
     import * as Avatar from "$lib/components/ui/avatar/index.js"
 
     const { data }: PageProps = $props();
-    const profileData = getUserContext();
+    const profileData = $derived(data.profileData);
+    const spotifyProfile = $derived(data.spotifyProfileData ? new spotifyUserItem(data.spotifyProfileData) : null);
 
 </script>
 
@@ -21,6 +22,7 @@
     </div>
     
     <div class="flex flex-row justify-center gap-2">
-        <SpotifyDataCard spotifyProfileData={data.spotifyProfileData} />
+        {#if data.spotifyError}<p role="alert">Spotify connection failed. Please try again.</p>{/if}
+        <SpotifyDataCard spotifyProfileData={spotifyProfile} />
     </div>
 </div>

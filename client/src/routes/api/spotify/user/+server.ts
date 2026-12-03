@@ -1,11 +1,10 @@
 import { error, json } from '@sveltejs/kit'
 import type { RequestHandler } from  '@sveltejs/kit'
 import { PUBLIC_SPOTIFY_API_BASE_URL } from '$env/static/public'
+import { getSpotifyAccessToken } from '$lib/server/spotify';
 
 export const GET: RequestHandler = async ({ cookies, fetch }) => {
-    const authToken = cookies.get('spotify_access_token');
-    if (!authToken)
-        return error(401, "Not connected to Spotify");
+    const authToken = await getSpotifyAccessToken(cookies, fetch);
     
     const endpoint = `${PUBLIC_SPOTIFY_API_BASE_URL}/me`;
 

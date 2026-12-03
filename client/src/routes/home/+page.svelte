@@ -1,18 +1,20 @@
 <script lang="ts">
     import type { PageProps } from './$types';
     import { dataItem, trackItem } from '$lib/types'
-    import { getUserContext } from '$lib/context';
     import CurrentTrackCard from '$lib/components/activity/CurrentTrackCard.svelte';
     import RecentTracks from '$lib/components/activity/RecentTracks.svelte';
     import { BarChart } from 'layerchart';
     import * as Avatar from "$lib/components/ui/avatar/index.js"
 
     const { data }: PageProps = $props();
-    const profileData = getUserContext();
+    const profileData = $derived(data.profileData);
+    const currentTrack = $derived(data.currentTrackData ? new trackItem(data.currentTrackData) : null);
+    const recentTracks = $derived(data.recentTracksData.map((item: unknown) => new trackItem(item)));
+    const topTracks = $derived(data.topTracksData.map((item: unknown) => new trackItem(item)));
 
-    const topTrackChartData: dataItem[] = data.topTracksData?.map((track: trackItem) => {
+    const topTrackChartData: dataItem[] = $derived(topTracks.map((track: trackItem) => {
         return new dataItem(`${track.name} - ${track.getArtistString}`, track.timesListened);
-    });
+    }));
 
 
 </script>
@@ -34,7 +36,7 @@
         </div>
 
         <div class="w-full md:w-auto">
-            <CurrentTrackCard track={data.currentTrackData} />
+            <CurrentTrackCard track={currentTrack} />
         </div>
     </div>
 
@@ -44,7 +46,7 @@
 
     <div class="w-full flex flex-row gap-2">
     
-        <RecentTracks tracks={data.recentTracksData}/>
+        <RecentTracks tracks={recentTracks}/>
     
     </div>
 

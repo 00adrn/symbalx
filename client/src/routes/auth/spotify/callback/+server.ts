@@ -8,11 +8,11 @@ export const GET: RequestHandler = async ({ url, cookies, fetch }) => {
     const sessionToken = cookies.get("smblx-session");
     const code = url.searchParams.get("code");
     const returnedState = url.searchParams.get("state");
+    cookies.delete('state', { path: '/auth/spotify' });
 
-    if (!state || !code || !returnedState || state !== returnedState) {
-        console.log("Error on callback")
-        redirect(302, "/auth/spotify/login"); 
-    }
+    if (!sessionToken) redirect(303, '/auth/login');
+    if (url.searchParams.has('error') || !state || !code || !returnedState || state !== returnedState)
+        redirect(303, '/profile?spotify_error=1');
 
     const params = new URLSearchParams();
     params.append("grant_type", "authorization_code");
@@ -28,11 +28,11 @@ export const GET: RequestHandler = async ({ url, cookies, fetch }) => {
         body: params
     });
 
-    if (!response.ok) 
-        redirect(302, "/spotify/login");
+    if (!response.ok) redirect(303, '/profile?spotify_error=1');
 
     const data = await response.json();
-    if (data.error || !data.access_token) { redirect(302, "/spotify/login"); }
+    if (data.error || !data.access_token || !data.refresh_token)
+        redirect(303, '/profile?spotify_error=1');
     
     const backendResponse = await fetch(`${PRIVATE_BACKEND_URL}/user/spotify/update`, {
         method: "POST",
@@ -46,12 +46,7 @@ export const GET: RequestHandler = async ({ url, cookies, fetch }) => {
         }),
     });
 
-    if (!backendResponse.ok) {
-        console.error("Error updating backend spotify values.");
-        const errorText = await backendResponse.text();
-        console.error(`Response: ${errorText}`);
-    }
+    if (!backendResponse.ok) redirect(303, '/profile?spotify_error=1');
 
-    console.log(`Spotify auth succeeded with token ${data.access_token}!`);
-    redirect(302, "/home");
+    redirect(303, "/profile");
 }

@@ -1,12 +1,14 @@
 import type { PageLoad } from './$types'
-import { spotifyUserItem } from '$lib/types';
-import { getUserContext } from '$lib/context';
+import { redirect } from '@sveltejs/kit';
 
-export const load: PageLoad = async ({ fetch }) => {
+export const load: PageLoad = async ({ fetch, parent, url }) => {
+    const { profileData } = await parent();
+    if (!profileData) redirect(303, '/auth/login');
+
     const spotifyProfileResponse = await fetch("/api/spotify/user");
     
     return {
-        spotifyProfileData: spotifyProfileResponse.ok ? new spotifyUserItem(await spotifyProfileResponse.json()) : null,
-
+        spotifyProfileData: spotifyProfileResponse.ok ? await spotifyProfileResponse.json() : null,
+        spotifyError: url.searchParams.has('spotify_error')
     }
 }

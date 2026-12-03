@@ -1,12 +1,12 @@
 import { error, json } from '@sveltejs/kit'
 import type { RequestHandler } from  '@sveltejs/kit'
 import { PRIVATE_BACKEND_URL } from '$env/static/private'
-import { trackItem } from '$lib/types';
+import { fetchSpotifyTrack, getSpotifyAccessToken } from '$lib/server/spotify';
 
 export const GET: RequestHandler = async ({ cookies, fetch }) => {
     const sessionToken = cookies.get("smblx-session");
     if (!sessionToken)
-        return error(400, "No session token found");
+        return error(401, "No session token found");
 
     const response = await fetch(`${PRIVATE_BACKEND_URL}/user/recent-tracks`, {
         method: "GET",
@@ -22,18 +22,13 @@ export const GET: RequestHandler = async ({ cookies, fetch }) => {
     }
 
     const data = await response.json();
-    const trackUris: string[] = data.tracks.map((track: any) => track.uri);
+    const rows: { uri: string }[] = Array.isArray(data.tracks) ? data.tracks : [];
+    if (rows.length === 0) return json([]);
 
-    let tracks: trackItem[] = [];
+    const accessToken = await getSpotifyAccessToken(cookies, fetch);
+    const tracks = await Promise.all(rows.map((row) =>
+        fetchSpotifyTrack(row.uri.split(':').pop() ?? '', accessToken, fetch)
+    ));
 
-    for (const uri of trackUris) {
-        const cleanUri = uri.split(':').pop();
-
-        const trackResponse = await fetch(`/api/spotify/fetch?type=tracks&uri=${cleanUri}`, {});
-
-        const tdata = await trackResponse.json();
-        tracks.push(new trackItem(tdata));
-    }
-
-    return json(tracks)
+    return json(tracks.filter((track) => track !== null));
 }

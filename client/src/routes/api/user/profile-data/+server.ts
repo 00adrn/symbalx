@@ -5,9 +5,7 @@ import { PRIVATE_BACKEND_URL } from '$env/static/private'
 export const GET: RequestHandler = async ({ cookies, fetch }) => {
     const sessionToken = cookies.get("smblx-session");
     if (!sessionToken)
-        return error(400, "No session token found");
-
-    //console.log("Attempting to fetch user data...");
+        return error(401, "No session token found");
 
     const response = await fetch(`${PRIVATE_BACKEND_URL}/user/profile`, {
         method: "GET",
@@ -22,7 +20,5 @@ export const GET: RequestHandler = async ({ cookies, fetch }) => {
 
     const data = await response.json();
 
-    //console.log(`Successfully read data: ${JSON.stringify(data)}`);
-
-    return json(data)
+    return json({ username: data.username, email: data.email });
 }

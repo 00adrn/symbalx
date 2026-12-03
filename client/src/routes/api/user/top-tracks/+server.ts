@@ -1,12 +1,12 @@
 import { error, json } from '@sveltejs/kit'
 import type { RequestHandler } from  '@sveltejs/kit'
 import { PRIVATE_BACKEND_URL } from '$env/static/private'
-import { trackItem } from '$lib/types';
+import { fetchSpotifyTrack, getSpotifyAccessToken } from '$lib/server/spotify';
 
 export const GET: RequestHandler = async ({ cookies, fetch }) => {
     const sessionToken = cookies.get("smblx-session");
     if (!sessionToken)
-        return error(400, "No session token found");
+        return error(401, "No session token found");
 
     const response = await fetch(`${PRIVATE_BACKEND_URL}/user/top-tracks`, {
         method: "GET",
@@ -17,29 +17,20 @@ export const GET: RequestHandler = async ({ cookies, fetch }) => {
     });
 
     if (!response.ok) {
-        console.error(`Error fetching recent tracks: ${response.status} - ${response.statusText}`);
-        return error(response.status, "Error fetching recent tracks.");
+        console.error(`Error fetching top tracks: ${response.status} - ${response.statusText}`);
+        return error(response.status, "Error fetching top tracks.");
     }
 
     const data = await response.json();
     
-    const tracks: trackItem[] = [];
+    const rows: { uri: string; count: number }[] = Array.isArray(data.tracks) ? data.tracks : [];
+    if (rows.length === 0) return json([]);
 
-    for (const track of data.tracks) {
-        const cleanUri = track.uri.split(':').pop();
-        console.log(`${cleanUri} | Count: ${track.count}`);
+    const accessToken = await getSpotifyAccessToken(cookies, fetch);
+    const tracks = await Promise.all(rows.map(async (row) => {
+        const track = await fetchSpotifyTrack(row.uri.split(':').pop() ?? '', accessToken, fetch);
+        return track ? { ...track, timesListened: row.count } : null;
+    }));
 
-        const trackResponse = await fetch(`/api/spotify/fetch?type=tracks&uri=${cleanUri}`);
-        if (!trackResponse.ok) {
-            console.error(`Error fetching track details: ${trackResponse.status} ${trackResponse.statusText}`);
-            continue;
-        }
-
-        const tdata = await trackResponse.json();
-        const newTrack = new trackItem(tdata, track.count);
-
-        tracks.push(newTrack);
-    }
-
-    return json(tracks);
+    return json(tracks.filter((track) => track !== null));
 }

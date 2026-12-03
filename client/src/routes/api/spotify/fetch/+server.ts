@@ -1,19 +1,16 @@
 import { error, json } from '@sveltejs/kit'
 import type { RequestHandler } from  '@sveltejs/kit'
 import { PUBLIC_SPOTIFY_API_BASE_URL } from '$env/static/public'
+import { getSpotifyAccessToken } from '$lib/server/spotify';
 
 export const GET: RequestHandler = async ({ cookies, url, fetch }) => {
 
     const type = url.searchParams.get('type');
     const uri = url.searchParams.get('uri');
-    const authToken = cookies.get('spotify_access_token');
+    if (type !== 'tracks' || !uri || !/^[A-Za-z0-9]{22}$/.test(uri))
+        return error(400, 'Expected a Spotify track ID');
 
-    //console.log(`Received request for ${type} with uri ${uri}`);
-    //console.log(authToken);
-
-    if (!type || !uri) return error(400, "Missing type or uri query parameter");
-
-    if (!authToken) return error(400, "Missing Spotify access token");
+    const authToken = await getSpotifyAccessToken(cookies, fetch);
 
     const endpoint = `${PUBLIC_SPOTIFY_API_BASE_URL}/${type}/${uri}`;
 
