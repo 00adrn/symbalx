@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { goto } from '$app/navigation'
     import type { spotifyUserItem } from '$lib/types';
     import { Button } from '$lib/components/ui/button/index.js'
     import * as Item from '$lib/components/ui/item/index.js'
@@ -16,7 +15,9 @@
             {#if spotifyProfileData}
                 <Item.Root>
                     <Item.Media variant="image" class="h-16 w-16">
-                        <img alt="Current Track" src={spotifyProfileData.images[0].url} />
+                        {#if spotifyProfileData.getImage}
+                            <img alt="Spotify profile" src={spotifyProfileData.getImage} />
+                        {/if}
                     </Item.Media>
                     <Item.Content>
                         <Item.Title class="text-lg text-purple-950">Connected Account:</Item.Title>
@@ -34,7 +35,7 @@
                         </Item.Description>
                     </Item.Content>
                     <Item.Actions>
-                        <Button variant="outline" class="bg-purple-950 ml-10 hover:bg-purple-800 transition-all text-purple-200 rounded-full">Connect</Button>
+                        <Button href="/auth/spotify/login" variant="outline" class="bg-purple-950 ml-10 hover:bg-purple-800 transition-all text-purple-200 rounded-full">Connect</Button>
                     </Item.Actions>
                 </Item.Root>
             {/if}

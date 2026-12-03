@@ -1,12 +1,14 @@
 import { PRIVATE_BACKEND_KEY, PRIVATE_BACKEND_URL } from "$env/static/private";
 import { error, json } from '@sveltejs/kit'
 import type { RequestHandler } from  '@sveltejs/kit'
+import { dev } from '$app/environment';
 
 
 export const POST: RequestHandler = async ({ request, cookies, fetch }) => {
-    console.log("attempting user login")
-
-    const accountData = await request.json();
+    const accountData = await request.json().catch(() => null);
+    if (typeof accountData?.email !== 'string' || !accountData.email.trim() ||
+        typeof accountData?.password !== 'string' || !accountData.password)
+        return error(400, 'Email and password are required');
 
     const response = await fetch(`${PRIVATE_BACKEND_URL}/auth/login`, {
         method: "POST",
@@ -18,14 +20,16 @@ export const POST: RequestHandler = async ({ request, cookies, fetch }) => {
     })
 
     if (!response.ok)
-        return error(401, "Error logging in");
+        return error(response.status, response.status === 401 ? 'Invalid credentials' : 'Error logging in');
 
     const data = await response.json();
+    if (!data.token) return error(502, 'Login response did not include a token');
     cookies.set("smblx-session", data.token, {
         path: "/",
         httpOnly: true,
+        secure: !dev,
         sameSite: "lax",
-        maxAge: 60*60*24*7,
+        maxAge: 60*60*24,
     });
 
     return json("Success", { status: 200 });

@@ -26,7 +26,7 @@ class spotifyItem {
     constructor (data?: any) {
         if (!data) return;
 
-        this.id = data.artists
+        this.id = data.id
         this.name = data.name
         this.uri = data.uri
     }
@@ -49,8 +49,8 @@ export class albumItem extends spotifyItem{
         if (!data) return;
 
         this.total_tracks = data.total_tracks;
-        this.artists = data.artists.map((artist: any) => new artistItem(artist));
-        this.images = data.images.map((image: any) => new imageItem(image))
+        this.artists = (data.artists ?? []).map((artist: any) => new artistItem(artist));
+        this.images = (data.images ?? []).map((image: any) => new imageItem(image))
     }
 
     get getImage(): string { 
@@ -69,8 +69,8 @@ export class trackItem extends spotifyItem {
         if (!data) return;
 
         this.album = new albumItem(data.album);
-        this.artists = data.artists.map((artist: any) => new artistItem(artist));
-        this.images = data.album.images.map((image: any) => new imageItem(image));
+        this.artists = (data.artists ?? []).map((artist: any) => new artistItem(artist));
+        this.images = (data.album?.images ?? []).map((image: any) => new imageItem(image));
 
         this.timesListened = timesListened ?? data.timesListened ?? data.count ?? 0;
     }
@@ -102,7 +102,7 @@ export class spotifyUserItem extends spotifyItem {
         super(data);
         
         this.display_name = data.display_name;
-        this.images = data.images.map((image: any) => new imageItem(image))
+        this.images = (data.images ?? []).map((image: any) => new imageItem(image))
     }
 
     get getImage(): string {

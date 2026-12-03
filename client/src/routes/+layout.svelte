@@ -2,7 +2,6 @@
 	import './layout.css';
 	import favicon from '$lib/assets/favicon.svg';
 	import Navbar from '$lib/components/navigation/Navbar.svelte'
-	import { setUserContext } from '$lib/context'
 	import type { LayoutProps } from './$types'
 	import type { navButton } from '$lib/types'
     import homeIcon from '$lib/assets/Vector.svg'
@@ -11,9 +10,7 @@
 
 	let { data, children }: LayoutProps = $props();
 	
-	setUserContext(data.profileData)
-
-	const buttons: navButton[] = $state([
+	const buttons: navButton[] = $derived([
         {
             text: "Home",
             redirect: "/home",

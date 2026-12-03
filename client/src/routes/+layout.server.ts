@@ -1,6 +1,6 @@
 import type { LayoutServerLoad } from './$types'
 
-export const load: LayoutServerLoad = async ({ cookies, fetch }) => {
+export const load: LayoutServerLoad = async ({ fetch }) => {
     const response = await fetch("/api/user/profile-data", {
         method: "GET"
     });
@@ -9,12 +9,6 @@ export const load: LayoutServerLoad = async ({ cookies, fetch }) => {
 
     if (response.ok) {
         data = await response.json();
-        cookies.set("spotify_access_token", data.access_token, {
-            path: "/",
-            httpOnly: true,
-            sameSite: "lax",
-            maxAge: 60 * 60,
-        });
     }
 
     return {
