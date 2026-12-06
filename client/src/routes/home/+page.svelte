@@ -1,9 +1,9 @@
 <script lang="ts">
     import type { PageProps } from './$types';
-    import { dataItem, trackItem } from '$lib/types'
+    import { albumItem, artistItem, trackItem } from '$lib/types'
     import CurrentTrackCard from '$lib/components/activity/CurrentTrackCard.svelte';
     import RecentTracks from '$lib/components/activity/RecentTracks.svelte';
-    import { BarChart } from 'layerchart';
+    import TopMediaTable from '$lib/components/activity/TopMediaTable.svelte';
     import * as Avatar from "$lib/components/ui/avatar/index.js"
 
     const { data }: PageProps = $props();
@@ -11,16 +11,42 @@
     const currentTrack = $derived(data.currentTrackData ? new trackItem(data.currentTrackData) : null);
     const recentTracks = $derived(data.recentTracksData.map((item: unknown) => new trackItem(item)));
     const topTracks = $derived(data.topTracksData.map((item: unknown) => new trackItem(item)));
+    const topAlbums = $derived(data.topAlbumsData.map((item: unknown) => new albumItem(item)));
+    const topArtists = $derived(data.topArtistsData.map((item: unknown) => new artistItem(item)));
 
-    const topTrackChartData: dataItem[] = $derived(topTracks.map((track: trackItem) => {
-        return new dataItem(`${track.name} - ${track.getArtistString}`, track.timesListened);
-    }));
+    const spotifyLink = (type: 'track' | 'album' | 'artist', id: string) =>
+        /^[A-Za-z0-9]{22}$/.test(id) ? `https://open.spotify.com/${type}/${id}` : '';
 
+    const topTrackRows = $derived(topTracks.map((track: trackItem) => ({
+        id: track.uri,
+        name: track.name,
+        subtitle: track.getArtistString,
+        image: track.getImage,
+        href: spotifyLink('track', track.id),
+        plays: track.timesListened
+    })));
+    const topAlbumRows = $derived(topAlbums.map((album: albumItem) => ({
+        id: album.uri,
+        name: album.name,
+        subtitle: album.getArtistString,
+        image: album.getImage,
+        href: spotifyLink('album', album.id),
+        plays: album.timesListened
+    })));
+    const topArtistRows = $derived(topArtists.map((artist: artistItem) => ({
+        id: artist.uri,
+        name: artist.name,
+        subtitle: '',
+        image: artist.getImage,
+        href: spotifyLink('artist', artist.id),
+        plays: artist.timesListened
+    })));
 
 </script>
 
 
-<div class="w-full md:w-full min-h-screen bg-gray-200 px-4 py-4 md:px-64 flex flex-col gap-2">
+<div class="min-h-screen w-full bg-gray-200 px-4 py-4 sm:px-8 lg:px-12">
+<div class="mx-auto flex w-full max-w-7xl flex-col gap-2">
     <div class="w-full flex flex-col md:flex-row items-center justify-between gap-4 md:gap-2">
 
         <div class="flex flex-row gap-2 items-center">
@@ -50,40 +76,27 @@
     
     </div>
 
-    <div class="w-full flex flex-row gap-2 pt-8">
-        <p class="text-xl text-purple-900 font-bold">Top Tracks, all time: </p>
-    </div>
-
-    <div class="w-full flex flex-row gap-2">
-    
-        <BarChart
-            class=""
-            data={topTrackChartData}
-            orientation="horizontal"
-            x="value"
-            y="key"
-            axis="y"
-            rule={false}
-            padding={{ left: 2, bottom: 0, top: 0, right: 2 }}
-            height={250}
-            labels={true}
-            props={{
-                labels: {
-                    textAnchor: 'end',
-                    fill: 'purple',
-                },
-                yAxis: {
-                    tickLabelProps: {
-                        textAnchor: "start",
-                        dx: 10,
-                        class: "text-sm text-taupe-200",
-                    }
-                },
-                bars: {
-                    stroke: 'none',
-                    height: 35,
-                }
-            }}
+    <div class="grid w-full gap-5 pt-8 lg:grid-cols-2">
+        <div class="lg:col-span-2">
+            <TopMediaTable
+                title="Top Tracks"
+                itemLabel="Track"
+                rows={topTrackRows}
+                emptyMessage={data.topTracksUnavailable ? 'Top tracks are unavailable right now.' : 'No track plays collected yet.'}
+            />
+        </div>
+        <TopMediaTable
+            title="Top Albums"
+            itemLabel="Album"
+            rows={topAlbumRows}
+            emptyMessage={data.topAlbumsUnavailable ? 'Top albums are unavailable right now.' : 'No album plays collected yet.'}
+        />
+        <TopMediaTable
+            title="Top Artists"
+            itemLabel="Artist"
+            rows={topArtistRows}
+            emptyMessage={data.topArtistsUnavailable ? 'Top artists are unavailable right now.' : 'No artist plays collected yet.'}
         />
     </div>
+</div>
 </div>

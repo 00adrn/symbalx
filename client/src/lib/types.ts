@@ -33,9 +33,19 @@ class spotifyItem {
 }
 
 export class artistItem extends spotifyItem {
-    
+    images: imageItem[] = [];
+    timesListened: number = 0;
+
     constructor (data?: any) {
         super(data)
+        if (!data) return;
+
+        this.images = (data.images ?? []).map((image: any) => new imageItem(image));
+        this.timesListened = data.timesListened ?? data.count ?? 0;
+    }
+
+    get getImage(): string {
+        return this.images[0]?.url ?? '';
     }
 }
 
@@ -43,6 +53,7 @@ export class albumItem extends spotifyItem{
     total_tracks: number = 0;
     artists: artistItem[] = [];
     images: imageItem[] = [];
+    timesListened: number = 0;
 
     constructor (data?: any) {
         super(data);
@@ -51,10 +62,15 @@ export class albumItem extends spotifyItem{
         this.total_tracks = data.total_tracks;
         this.artists = (data.artists ?? []).map((artist: any) => new artistItem(artist));
         this.images = (data.images ?? []).map((image: any) => new imageItem(image))
+        this.timesListened = data.timesListened ?? data.count ?? 0;
     }
 
     get getImage(): string { 
         return this.images.length === 0 ? '' : this.images[0].url; 
+    }
+
+    get getArtistString(): string {
+        return this.artists.map((artist) => artist.name).filter(Boolean).join(', ');
     }
 }
 

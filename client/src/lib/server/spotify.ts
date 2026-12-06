@@ -22,9 +22,26 @@ export async function getSpotifyAccessToken(cookies: Cookies, fetch: ServerFetch
 }
 
 export async function fetchSpotifyTrack(id: string, accessToken: string, fetch: ServerFetch) {
+	return fetchSpotifyCatalogItem('tracks', id, accessToken, fetch);
+}
+
+export async function fetchSpotifyAlbum(id: string, accessToken: string, fetch: ServerFetch) {
+	return fetchSpotifyCatalogItem('albums', id, accessToken, fetch);
+}
+
+export async function fetchSpotifyArtist(id: string, accessToken: string, fetch: ServerFetch) {
+	return fetchSpotifyCatalogItem('artists', id, accessToken, fetch);
+}
+
+async function fetchSpotifyCatalogItem(
+	type: 'tracks' | 'albums' | 'artists',
+	id: string,
+	accessToken: string,
+	fetch: ServerFetch
+) {
 	if (!/^[A-Za-z0-9]{22}$/.test(id)) return null;
 
-	const response = await fetch(`${PUBLIC_SPOTIFY_API_BASE_URL}/tracks/${id}`, {
+	const response = await fetch(`${PUBLIC_SPOTIFY_API_BASE_URL}/${type}/${id}`, {
 		headers: { Authorization: `Bearer ${accessToken}` }
 	});
 	return response.ok ? response.json() : null;

@@ -24,7 +24,7 @@ var (
 	spotifyApi    string
 	clientId      string
 	clientSecret  string
-	dbmutex      sync.Mutex
+	dbmutex       sync.Mutex
 	spotifyClient = &http.Client{Timeout: 20 * time.Second}
 )
 
@@ -33,13 +33,23 @@ type SpotifyTokens struct {
 	RefreshToken string `json:"refresh_token"`
 }
 
-type spotifyTrackUri struct {
+type spotifyArtistItem struct {
+	Uri	string	`json:"uri"`
+}
+
+type spotifyAlbumItem struct {
 	Uri string `json:"uri"`
 }
 
+type spotifyTrack struct {
+	Uri   string           `json:"uri"`
+	Album spotifyAlbumItem `json:"album"`
+	Artists	[]spotifyArtistItem `json:"artists"`
+}
+
 type spotifyTrackItem struct {
-	Track    spotifyTrackUri `json:"track"`
-	PlayedAt time.Time       `json:"played_at"`
+	Track    spotifyTrack `json:"track"`
+	PlayedAt time.Time    `json:"played_at"`
 }
 
 type SpotifyTrackHistory struct {
@@ -266,6 +276,47 @@ func collectUserTrackHistory(ctx context.Context, userID, token string) error {
 		if err != nil {
 			return err
 		}
+		
+		for _, artist := range item.Track.Artists {
+			if (artist.Uri == "") {
+				continue
+			}
+			
+			_, err = tx.Exec(ctx,
+				`INSERT INTO spotify_artist_plays (user_id, artist_uri, played_at)
+				 VALUES ($1, $2, $3)
+				 ON CONFLICT DO NOTHING`,
+				userID, artist.Uri, item.PlayedAt,
+			)
+			
+			if err != nil {
+				return err
+			}
+		}
 	}
+	
+	if err := collectUserAlbumHistory(ctx, tx, userID, items); err != nil {
+		return err
+	}
+	
 	return tx.Commit(ctx)
+}
+
+func collectUserAlbumHistory(ctx context.Context, tx pgx.Tx, userID string, tracks []spotifyTrackItem) error {
+	for _, item := range tracks {
+		if item.Track.Album.Uri == "" {
+			continue
+		}
+		_, err := tx.Exec(ctx,
+			`INSERT INTO spotify_album_plays (user_id, album_uri, played_at)
+			 VALUES ($1, $2, $3)
+			 ON CONFLICT DO NOTHING`,
+			userID, item.Track.Album.Uri, item.PlayedAt,
+		)
+		if err != nil {
+			return err
+		}
+	}
+	
+	return nil
 }
