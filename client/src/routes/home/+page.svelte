@@ -4,6 +4,8 @@
     import CurrentTrackCard from '$lib/components/activity/CurrentTrackCard.svelte';
     import RecentTracks from '$lib/components/activity/RecentTracks.svelte';
     import TopMediaTable from '$lib/components/activity/TopMediaTable.svelte';
+    import TopTracksChart from '$lib/components/activity/TopTracksChart.svelte';
+    import ArtistShareChart from '$lib/components/activity/ArtistShareChart.svelte';
     import * as Avatar from "$lib/components/ui/avatar/index.js"
 
     const { data }: PageProps = $props();
@@ -70,33 +72,30 @@
         <p class="text-xl text-purple-900 font-bold">Recent Tracks:</p>
     </div>
 
+    <div class="grid w-full gap-5 pt-8 lg:grid-cols-2">
+        <ArtistShareChart
+            rows={topArtistRows}
+            emptyMessage={data.topArtistsUnavailable ? 'Artist plays are unavailable right now.' : 'No artist plays collected yet.'}
+        />
+        <ArtistShareChart
+            rows={topArtistRows}
+            emptyMessage={data.topArtistsUnavailable ? 'Artist plays are unavailable right now.' : 'No artist plays collected yet.'}
+        />
+    </div>
+
     <div class="w-full flex flex-row gap-2">
     
         <RecentTracks tracks={recentTracks}/>
     
     </div>
 
-    <div class="grid w-full gap-5 pt-8 lg:grid-cols-2">
-        <div class="lg:col-span-2">
-            <TopMediaTable
-                title="Top Tracks"
-                itemLabel="Track"
-                rows={topTrackRows}
-                emptyMessage={data.topTracksUnavailable ? 'Top tracks are unavailable right now.' : 'No track plays collected yet.'}
-            />
-        </div>
+    <!-- <div class="grid w-full gap-5 pt-8 lg:grid-cols-2">
         <TopMediaTable
             title="Top Albums"
             itemLabel="Album"
             rows={topAlbumRows}
             emptyMessage={data.topAlbumsUnavailable ? 'Top albums are unavailable right now.' : 'No album plays collected yet.'}
         />
-        <TopMediaTable
-            title="Top Artists"
-            itemLabel="Artist"
-            rows={topArtistRows}
-            emptyMessage={data.topArtistsUnavailable ? 'Top artists are unavailable right now.' : 'No artist plays collected yet.'}
-        />
-    </div>
+    </div> -->
 </div>
 </div>
